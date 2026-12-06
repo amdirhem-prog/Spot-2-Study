@@ -62,8 +62,112 @@ paths:
                 $ref: "#/components/schemas/Assignment"
         "404":
           description: Not Found
+  /api/auth/register:
+    post:
+      summary: Register a student (Supabase Auth account + users profile with the same UUID)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Registration"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "400":
+          description: Missing username or password, or neither email nor phone_number
+        "409":
+          description: Username, email, or phone number already registered
+        "422":
+          description: Rejected by Supabase Auth (for example, password too short)
+  /api/auth/sign-in:
+    post:
+      summary: Sign in with username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignIn"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "401":
+          description: Invalid username or password
+  /api/auth/sign-out:
+    post:
+      summary: Sign out (ends the current session)
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Signed out
+        "401":
+          description: Sign in required
+  /api/auth/me:
+    get:
+      summary: Current signed-in student's profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "401":
+          description: Sign in required, or session invalid or expired
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: access_token returned by POST /api/auth/sign-in
   schemas:
+    Registration:
+      type: object
+      required: [username, password]
+      description: email or phone_number (or both) is required.
+      properties:
+        username: { type: string }
+        password: { type: string, minLength: 6 }
+        email: { type: string, format: email }
+        phone_number: { type: string }
+    SignIn:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+    User:
+      type: object
+      properties:
+        user_id: { type: string, format: uuid }
+        username: { type: string }
+        phone_number: { type: string, nullable: true }
+        role: { type: string, enum: [student, administrator] }
+        created_at: { type: string, format: date-time }
+        email: { type: string, nullable: true }
+    ProfileResponse:
+      type: object
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+    Session:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_at: { type: integer, description: Unix time in seconds }
+        user: { $ref: "#/components/schemas/User" }
     Assignment:
       type: object
       properties:

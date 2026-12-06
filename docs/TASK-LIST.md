@@ -93,7 +93,7 @@ Rules for this list:
   - [ ] Running `db/02_seed.sql` after `db/01_schema.sql` completes without errors.
 
 ### T-00.4 — Registration and sign-in
-- **Description:** Let a student create a basic account and sign in, as confirmed in Interview 2. An account has a unique username and either an email address or a phone number. New accounts get the student role. Specification 2 includes the account requirement in the data model, not as a separate feature, so this task exists only to support favorites and reviews.
+- **Description:** Let a student create a basic account and sign in, as confirmed in Interview 2. An account has a unique username and either an email address or a phone number. New accounts get the student role. Specification 2 includes the account requirement in the data model, not as a separate feature, so this task exists only to support favorites and reviews. Passwords and sessions are handled by Supabase Auth through the API; each Auth account is linked to its `users` row by the same UUID, and passwords are never stored in the `users` table.
 - **User story:** Supports US-09, US-10, and US-13
 - **Acceptance criteria:**
   - [ ] A student can register with a unique username and an email address, or with a unique username and a phone number.

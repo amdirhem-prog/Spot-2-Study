@@ -19,3 +19,36 @@ Content-Type: application/json
   "title": "Prototype 2",
   "dueDate": "2025-10-01T00:00:00Z"
 }
+
+###
+POST {{baseUrl}}/api/auth/register
+x-api-key: {{auth}}
+Content-Type: application/json
+
+{
+  "username": "maria",
+  "password": "study-pass-1",
+  "email": "maria@example.com"
+}
+
+###
+# Copy access_token from the response into @token below
+POST {{baseUrl}}/api/auth/sign-in
+x-api-key: {{auth}}
+Content-Type: application/json
+
+{
+  "username": "maria",
+  "password": "study-pass-1"
+}
+
+###
+@token = PASTE_ACCESS_TOKEN
+GET {{baseUrl}}/api/auth/me
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}
+
+###
+POST {{baseUrl}}/api/auth/sign-out
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}

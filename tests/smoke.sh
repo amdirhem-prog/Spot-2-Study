@@ -20,6 +20,52 @@ code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/health")
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: wrong-$AUTH" "$BASE_URL/api/health")
 [[ "$code" == "401" ]] && pass "GET /api/health with wrong x-api-key -> 401" || fail "GET /api/health with wrong x-api-key -> $code"
 
+# Registration, sign-in, sign-out (Supabase Auth + users profile)
+user="smoke_$(date +%s)_$RANDOM"
+pw="smoke-pass-123"
+code=$(curl -s -o /tmp/p2_register.json -w "%{http_code}" -X POST \
+  -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"$user\",\"password\":\"$pw\",\"email\":\"$user@example.com\"}" "$BASE_URL/api/auth/register")
+[[ "$code" == "201" ]] && pass "POST /api/auth/register" || fail "POST /api/auth/register -> $code"
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+  -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"$user\",\"password\":\"$pw\",\"email\":\"other-$user@example.com\"}" "$BASE_URL/api/auth/register")
+[[ "$code" == "409" ]] && pass "POST /api/auth/register with taken username -> 409" || fail "POST /api/auth/register with taken username -> $code"
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+  -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"no-contact-$user\",\"password\":\"$pw\"}" "$BASE_URL/api/auth/register")
+[[ "$code" == "400" ]] && pass "POST /api/auth/register without email or phone -> 400" || fail "POST /api/auth/register without email or phone -> $code"
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+  -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"$user\",\"password\":\"wrong-$pw\"}" "$BASE_URL/api/auth/sign-in")
+[[ "$code" == "401" ]] && pass "POST /api/auth/sign-in with wrong password -> 401" || fail "POST /api/auth/sign-in with wrong password -> $code"
+
+code=$(curl -s -o /tmp/p2_session.json -w "%{http_code}" -X POST \
+  -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"$user\",\"password\":\"$pw\"}" "$BASE_URL/api/auth/sign-in")
+[[ "$code" == "200" ]] && pass "POST /api/auth/sign-in" || fail "POST /api/auth/sign-in -> $code"
+
+token=$(python3 -c 'import json; print(json.load(open("/tmp/p2_session.json")).get("access_token", ""))' 2>/dev/null || true)
+[[ -n "$token" ]] || fail "Sign-in returned no access_token"
+
+linked=$(python3 -c 'import json; a=json.load(open("/tmp/p2_register.json"))["user"]; b=json.load(open("/tmp/p2_session.json"))["user"]; print("yes" if a["user_id"]==b["user_id"] and a["role"]=="student" else "no")' 2>/dev/null || echo no)
+[[ "$linked" == "yes" ]] && pass "Signed-in account is linked to its users profile (student role)" || fail "Signed-in account is not linked to its users profile"
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/auth/me")
+[[ "$code" == "401" ]] && pass "GET /api/auth/me without sign-in -> 401" || fail "GET /api/auth/me without sign-in -> $code"
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" -H "Authorization: Bearer $token" "$BASE_URL/api/auth/me")
+[[ "$code" == "200" ]] && pass "GET /api/auth/me" || fail "GET /api/auth/me -> $code"
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "x-api-key: $AUTH" -H "Authorization: Bearer $token" "$BASE_URL/api/auth/sign-out")
+[[ "$code" == "204" ]] && pass "POST /api/auth/sign-out" || fail "POST /api/auth/sign-out -> $code"
+
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" -H "Authorization: Bearer $token" "$BASE_URL/api/auth/me")
+[[ "$code" == "401" ]] && pass "GET /api/auth/me after sign-out -> 401" || fail "GET /api/auth/me after sign-out -> $code"
+
 # List assignments
 code=$(curl -s -o /tmp/p2_assignments.json -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/assignments")
 [[ "$code" == "200" ]] && pass "GET /api/assignments" || fail "GET /api/assignments -> $code"

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { fetchLocationReviews } from "../fetchLocations.js";
 
+// Fills the stars to the exact rating, so an average of 4.5 shows four and a half stars.
 function Stars({ rating }) {
-  const filled = Math.round(rating);
   return (
     <span className="stars" role="img" aria-label={`${rating} out of 5 stars`}>
-      {"★".repeat(filled)}
-      {"☆".repeat(5 - filled)}
+      <span aria-hidden="true">☆☆☆☆☆</span>
+      <span className="stars-filled" aria-hidden="true" style={{ width: `${(rating / 5) * 100}%` }}>
+        ★★★★★
+      </span>
     </span>
   );
 }

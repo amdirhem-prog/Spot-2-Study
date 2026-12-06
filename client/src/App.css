@@ -275,8 +275,18 @@ body {
 }
 
 .stars {
+  position: relative;
+  display: inline-block;
   color: #c98a00;
   letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.stars-filled {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
 }
 
 .rating-summary {

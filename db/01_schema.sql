@@ -83,3 +83,8 @@ alter table public.reviews enable row level security;
 alter table public.favorites enable row level security;
 alter table public.categories enable row level security;
 alter table public.location_categories enable row level security;
+
+-- Newer Supabase projects don't grant table access to service_role automatically,
+-- so the API would get "permission denied" without these.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;

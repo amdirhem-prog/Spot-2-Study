@@ -79,8 +79,8 @@ router.get("/:id", async (req, res, next) => {
 });
 
 // Reviewers are identified by username only, never by email address or phone number.
-const REVIEW_COLUMNS = "review_id, star_rating, comments, visit_datetime, seating_feedback, wifi_feedback, users(username)";
-const toReview = ({ users, ...review }) => ({ ...review, username: users?.username ?? null });
+export const REVIEW_COLUMNS = "review_id, star_rating, comments, visit_datetime, seating_feedback, wifi_feedback, users(username)";
+export const toReview = ({ users, ...review }) => ({ ...review, username: users?.username ?? null });
 
 async function locationExists(locationId) {
   if (!LocationId.safeParse(locationId).success) return false;
@@ -121,7 +121,7 @@ const optionalText = z
   .transform((value) => value || null);
 
 // Seating and Wi-Fi feedback stay optional until Analyst Open Question 5 is answered.
-const NewReview = z
+export const NewReview = z
   .object({
     star_rating: z.number().int().min(1).max(5),
     comments: optionalText,

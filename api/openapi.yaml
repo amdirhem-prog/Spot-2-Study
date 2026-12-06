@@ -120,6 +120,60 @@ paths:
           description: Sign in required, or session invalid or expired
         "404":
           description: No study location has this id (including ids that are not valid UUIDs)
+  /api/reviews/{review_id}:
+    put:
+      summary: Edit your own review (US-13)
+      description: >-
+        Requires sign-in, and only the review's author can edit it. Uses the same validation as
+        submitting a review (US-09). Replaces the editable fields: omitted comments, seating feedback
+        and Wi-Fi feedback are cleared, and an omitted visit_datetime keeps the current value.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: review_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewReview"
+      responses:
+        "200":
+          description: The updated review, as returned by GET /api/locations/{location_id}/reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "400":
+          description: Star rating missing, not a whole number, or outside 1-5; invalid visit_datetime; unknown fields; or malformed JSON. The review is unchanged.
+        "401":
+          description: Sign in required, or session invalid or expired
+        "403":
+          description: The review belongs to another student. The review is unchanged.
+        "404":
+          description: No review has this id (including ids that are not valid UUIDs)
+    delete:
+      summary: Delete your own review (US-13)
+      description: Requires sign-in, and only the review's author can delete it.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: review_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Deleted; the review no longer appears in the location's reviews or average rating
+        "401":
+          description: Sign in required, or session invalid or expired
+        "403":
+          description: The review belongs to another student. The review is unchanged.
+        "404":
+          description: No review has this id (including ids that are not valid UUIDs)
   /api/favorites:
     get:
       summary: The signed-in student's favorites, most recently saved first (US-10)

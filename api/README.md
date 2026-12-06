@@ -34,6 +34,7 @@ API will start on `http://localhost:3001`.
 - `GET /api/assignments`
 - `GET /api/assignments/:id`
 - `POST /api/assignments`
+- `POST /api/auth/register`, `POST /api/auth/sign-in`, `POST /api/auth/sign-out`, `GET /api/auth/me`
 
 > **Note:** The sample routes use an `assignments` table. Replace this with your core table names if different
 > and update the smoke test accordingly.
@@ -42,6 +43,17 @@ API will start on `http://localhost:3001`.
 Requests must include `x-api-key: <API_KEY>` header (see `.env`). For teaching/demo, this is a simple shared secret. The API refuses to start if `API_KEY` is not set, and it only accepts connections from this computer (`127.0.0.1`).
 
 `API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` stay in `api/.env` on the server. Never put either value in `/client` code or in any `VITE_` environment variable, because Vite bundles those into the browser.
+
+### Student accounts (Supabase Auth)
+Registration, sign-in and sign-out use Supabase Auth through the API. The client never calls Supabase directly.
+- `POST /api/auth/register` takes `username`, `password`, and `email` and/or `phone_number`. It creates a Supabase Auth account, then a `users` row with the same UUID (`users.user_id` = Auth user id) and the `student` role. Passwords are stored only by Supabase Auth, never in the `users` table. If the `users` row can't be created, the Auth account is deleted.
+- `POST /api/auth/sign-in` takes `username` and `password` and returns `access_token`, `refresh_token`, `expires_at` and the `users` profile.
+- Send `Authorization: Bearer <access_token>` (plus `x-api-key`) to routes that need a signed-in student. `POST /api/auth/sign-out` ends that session.
+- Routes for signed-in features (favorites, reviews) use the `requireUser` middleware in `src/middleware/requireUser.js`. It returns 401 without a valid session and sets `req.user`; routes must use `req.user.user_id`, never a `user_id` from the request body.
+
+Supabase project settings (Authentication → Providers):
+- **Email** is on by default. Accounts made through the API are confirmed automatically, so no confirmation email is sent.
+- **Phone** must be turned on, with an SMS provider configured, before students who registered with only a phone number can sign in. Without it, Supabase rejects phone sign-in ("Phone logins are disabled").
 
 ### cURL smoke test
 From repo root:

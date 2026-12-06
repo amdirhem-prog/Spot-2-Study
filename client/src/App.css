@@ -533,10 +533,6 @@ body {
   color: #2e6b30;
 }
 
-.share-status:empty {
-  display: none;
-}
-
 .share-fallback {
   display: grid;
   gap: 4px;

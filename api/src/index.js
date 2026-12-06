@@ -2,8 +2,9 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { router as assignments } from "./routes/assignments.js";
 import { router as auth } from "./routes/auth.js";
+import { router as locations } from "./routes/locations.js";
+import { requireUser } from "./middleware/requireUser.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -26,8 +27,13 @@ app.use((req, res, next) => {
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 
-app.use("/api/assignments", assignments);
 app.use("/api/auth", auth);
+app.use("/api/locations", locations);
+
+// Sign-in is required for favorites and for creating, editing or deleting reviews
+// (US-09, US-10, US-13). Those routes are added with their user stories behind these guards.
+app.use("/api/favorites", requireUser);
+app.use("/api/reviews", (req, res, next) => (req.method === "GET" ? next() : requireUser(req, res, next)));
 
 // 404
 app.use((req, res) => res.status(404).json({ error: "Not Found" }));

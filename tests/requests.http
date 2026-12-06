@@ -7,18 +7,18 @@ GET {{baseUrl}}/api/health
 x-api-key: {{auth}}
 
 ###
-GET {{baseUrl}}/api/assignments
+# Browse (US-02): all locations, or on-campus only
+GET {{baseUrl}}/api/locations
 x-api-key: {{auth}}
 
 ###
-POST {{baseUrl}}/api/assignments
+GET {{baseUrl}}/api/locations?on_campus=true
 x-api-key: {{auth}}
-Content-Type: application/json
 
-{
-  "title": "Prototype 2",
-  "dueDate": "2025-10-01T00:00:00Z"
-}
+###
+# Search (US-01): term plus filters
+GET {{baseUrl}}/api/locations?q=library&wifi=true
+x-api-key: {{auth}}
 
 ###
 POST {{baseUrl}}/api/auth/register

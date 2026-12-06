@@ -18,50 +18,36 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean }
-  /api/assignments:
+  /api/locations:
     get:
-      summary: List assignments
+      summary: Search (US-01) and browse (US-02) study locations
+      description: >
+        Open to visitors (x-api-key only). Search and Browse use the same parameters.
+        Parameters not listed here are rejected with 400.
+      parameters:
+        - in: query
+          name: q
+          description: Case-insensitive match on name, address, description, amenities, or category name
+          schema: { type: string, maxLength: 100 }
+        - in: query
+          name: wifi
+          description: true returns only locations with Wi-Fi; false only those without
+          schema: { type: string, enum: ["true", "false"] }
+        - in: query
+          name: on_campus
+          description: true returns only on-campus locations; false only off-campus locations
+          schema: { type: string, enum: ["true", "false"] }
       responses:
         "200":
-          description: OK
+          description: Matching locations ordered by name (empty list when nothing matches)
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Assignment"
-    post:
-      summary: Create assignment
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NewAssignment"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Assignment"
-  /api/assignments/{id}:
-    get:
-      summary: Get assignment by id
-      parameters:
-        - in: path
-          name: id
-          schema: { type: integer }
-          required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Assignment"
-        "404":
-          description: Not Found
+                  $ref: "#/components/schemas/StudyLocation"
+        "400":
+          description: Invalid or unsupported query parameter
   /api/auth/register:
     post:
       summary: Register a student (Supabase Auth account + users profile with the same UUID)
@@ -133,6 +119,60 @@ components:
       scheme: bearer
       description: access_token returned by POST /api/auth/sign-in
   schemas:
+    Registration:
+      type: object
+      required: [username, password]
+      description: email or phone_number (or both) is required.
+      properties:
+        username: { type: string }
+        password: { type: string, minLength: 6 }
+        email: { type: string, format: email }
+        phone_number: { type: string }
+    SignIn:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+    User:
+      type: object
+      properties:
+        user_id: { type: string, format: uuid }
+        username: { type: string }
+        phone_number: { type: string, nullable: true }
+        role: { type: string, enum: [student, administrator] }
+        created_at: { type: string, format: date-time }
+        email: { type: string, nullable: true }
+    ProfileResponse:
+      type: object
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+    Session:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_at: { type: integer, description: Unix time in seconds }
+        user: { $ref: "#/components/schemas/User" }
+    StudyLocation:
+      type: object
+      properties:
+        location_id: { type: string, format: uuid }
+        name: { type: string }
+        address: { type: string }
+        operating_hours: { type: string }
+        noise_level: { type: string }
+        wifi_available: { type: boolean }
+        amenities: { type: string }
+        description: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true }
+        status: { type: string, enum: [open, closed] }
+        closure_reason: { type: string, nullable: true }
+        external_place_id: { type: string, nullable: true }
+        categories:
+          type: array
+          items: { type: string }
+          example: [library, on-campus]
     Registration:
       type: object
       required: [username, password]

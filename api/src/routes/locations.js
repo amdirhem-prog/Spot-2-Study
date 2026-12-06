@@ -74,3 +74,30 @@ router.get("/:id", async (req, res, next) => {
   if (!data) return res.status(404).json({ error: "Study location not found" });
   return res.json(toLocation(data));
 });
+
+// GET /api/locations/:id/reviews -> ratings from other students (US-08), open to visitors.
+// Only the reviewer's username is returned, never their email address or phone number.
+router.get("/:id/reviews", async (req, res, next) => {
+  if (!LocationId.safeParse(req.params.id).success) {
+    return res.status(404).json({ error: "Study location not found" });
+  }
+  const { data: location, error: locationError } = await supabase
+    .from("study_locations")
+    .select("location_id")
+    .eq("location_id", req.params.id)
+    .maybeSingle();
+  if (locationError) return next(locationError);
+  if (!location) return res.status(404).json({ error: "Study location not found" });
+
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("review_id, star_rating, comments, visit_datetime, seating_feedback, wifi_feedback, users(username)")
+    .eq("location_id", req.params.id)
+    .order("visit_datetime", { ascending: false });
+  if (error) return next(error);
+
+  const reviews = data.map(({ users, ...review }) => ({ ...review, username: users?.username ?? null }));
+  const total = reviews.reduce((sum, review) => sum + review.star_rating, 0);
+  const average_rating = reviews.length ? Math.round((total / reviews.length) * 10) / 10 : null;
+  return res.json({ average_rating, rating_count: reviews.length, reviews });
+});

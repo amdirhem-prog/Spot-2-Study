@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchLocation } from "../fetchLocations.js";
 import { navigate } from "../navigation.js";
+import LocationReviews from "./LocationReviews.jsx";
 
 const ON_CAMPUS = "on-campus";
 
@@ -92,6 +93,7 @@ export default function LocationDetail({ locationId }) {
           </>
         )}
       </dl>
+      <LocationReviews locationId={location.location_id} />
     </section>
   );
 }

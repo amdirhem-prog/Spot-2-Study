@@ -17,3 +17,11 @@ export async function fetchLocation(locationId) {
   if (!response.ok) throw new Error(`Could not load this study location (${response.status})`);
   return response.json();
 }
+
+// Returns { average_rating, rating_count, reviews }, or null when the location does not exist.
+export async function fetchLocationReviews(locationId) {
+  const response = await fetch(`/api/locations/${encodeURIComponent(locationId)}/reviews`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Could not load ratings (${response.status})`);
+  return response.json();
+}

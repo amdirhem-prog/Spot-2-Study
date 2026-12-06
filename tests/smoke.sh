@@ -115,6 +115,24 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/a
 code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/locations/$location_id")
 [[ "$code" == "401" ]] && pass "GET /api/locations/:id without x-api-key -> 401" || fail "GET /api/locations/:id without x-api-key -> $code"
 
+# Ratings and reviews (US-08), open to visitors
+code=$(curl -s -o /tmp/p2_reviews.json -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations/$location_id/reviews")
+[[ "$code" == "200" ]] || fail "GET /api/locations/:id/reviews -> $code"
+python3 <<'PY' && pass "GET /api/locations/:id/reviews" || fail "GET /api/locations/:id/reviews has the wrong shape"
+import json
+r = json.load(open("/tmp/p2_reviews.json"))
+reviews = r["reviews"]
+assert r["rating_count"] == len(reviews)
+assert (r["average_rating"] is None) if not reviews else (1 <= r["average_rating"] <= 5)
+fields = {"review_id", "username", "star_rating", "comments", "visit_datetime", "seating_feedback", "wifi_feedback"}
+assert all(set(review) == fields for review in reviews)
+assert "email" not in json.dumps(r) and "phone_number" not in json.dumps(r)
+PY
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations/00000000-0000-0000-0000-000000000000/reviews")
+[[ "$code" == "404" ]] && pass "GET /api/locations/:id/reviews for an unknown id -> 404" || fail "GET /api/locations/:id/reviews for an unknown id -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/locations/$location_id/reviews")
+[[ "$code" == "401" ]] && pass "GET /api/locations/:id/reviews without x-api-key -> 401" || fail "GET /api/locations/:id/reviews without x-api-key -> $code"
+
 # Favorites and review changes require sign-in
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/favorites")
 [[ "$code" == "401" ]] && pass "GET /api/favorites without sign-in -> 401" || fail "GET /api/favorites without sign-in -> $code"

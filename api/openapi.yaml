@@ -68,6 +68,26 @@ paths:
           description: No study location has this id (including ids that are not valid UUIDs)
         "400":
           description: The id has malformed URL encoding
+  /api/locations/{location_id}/reviews:
+    get:
+      summary: View ratings and reviews from other students (US-08)
+      description: Open to visitors (x-api-key only). Reviewers are identified by username only.
+      parameters:
+        - in: path
+          name: location_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The location's reviews, newest visit first, with the average rating and count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationReviews"
+        "404":
+          description: No study location has this id (including ids that are not valid UUIDs)
+        "400":
+          description: The id has malformed URL encoding
   /api/auth/register:
     post:
       summary: Register a student (Supabase Auth account + users profile with the same UUID)
@@ -139,6 +159,28 @@ components:
       scheme: bearer
       description: access_token returned by POST /api/auth/sign-in
   schemas:
+    LocationReviews:
+      type: object
+      properties:
+        average_rating:
+          type: number
+          nullable: true
+          description: Mean star rating rounded to one decimal place; null when there are no reviews
+          example: 4.3
+        rating_count: { type: integer }
+        reviews:
+          type: array
+          items: { $ref: "#/components/schemas/Review" }
+    Review:
+      type: object
+      properties:
+        review_id: { type: string, format: uuid }
+        username: { type: string }
+        star_rating: { type: integer, minimum: 1, maximum: 5 }
+        comments: { type: string, nullable: true }
+        visit_datetime: { type: string, format: date-time }
+        seating_feedback: { type: string, nullable: true }
+        wifi_feedback: { type: string, nullable: true }
     Registration:
       type: object
       required: [username, password]
@@ -193,50 +235,3 @@ components:
           type: array
           items: { type: string }
           example: [library, on-campus]
-    Registration:
-      type: object
-      required: [username, password]
-      description: email or phone_number (or both) is required.
-      properties:
-        username: { type: string }
-        password: { type: string, minLength: 6 }
-        email: { type: string, format: email }
-        phone_number: { type: string }
-    SignIn:
-      type: object
-      required: [username, password]
-      properties:
-        username: { type: string }
-        password: { type: string }
-    User:
-      type: object
-      properties:
-        user_id: { type: string, format: uuid }
-        username: { type: string }
-        phone_number: { type: string, nullable: true }
-        role: { type: string, enum: [student, administrator] }
-        created_at: { type: string, format: date-time }
-        email: { type: string, nullable: true }
-    ProfileResponse:
-      type: object
-      properties:
-        user: { $ref: "#/components/schemas/User" }
-    Session:
-      type: object
-      properties:
-        access_token: { type: string }
-        refresh_token: { type: string }
-        expires_at: { type: integer, description: Unix time in seconds }
-        user: { $ref: "#/components/schemas/User" }
-    Assignment:
-      type: object
-      properties:
-        id: { type: integer }
-        title: { type: string }
-        dueDate: { type: string, format: date-time, nullable: true }
-    NewAssignment:
-      type: object
-      required: [title]
-      properties:
-        title: { type: string }
-        dueDate: { type: string, format: date-time, nullable: true }

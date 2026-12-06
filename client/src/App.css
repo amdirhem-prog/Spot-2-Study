@@ -474,3 +474,38 @@ body {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.favorite {
+  margin: 6px 0;
+}
+
+.favorite-button {
+  padding: 4px 10px;
+  border: 1px solid #9d2235;
+  border-radius: 999px;
+  background: #fff;
+  color: #9d2235;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.favorite-button.saved {
+  background: #9d2235;
+  color: #fff;
+}
+
+.favorite-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.favorite-prompt,
+.favorite-error,
+.signin-prompt {
+  margin: 6px 0 0;
+}
+
+.favorite-error {
+  color: #a61b1b;
+}

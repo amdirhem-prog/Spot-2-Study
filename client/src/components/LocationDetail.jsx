@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchLocation } from "../fetchLocations.js";
 import { navigate } from "../navigation.js";
 import LocationReviews from "./LocationReviews.jsx";
+import FavoriteButton from "./FavoriteButton.jsx";
 
 const ON_CAMPUS = "on-campus";
 
@@ -59,6 +60,7 @@ export default function LocationDetail({ locationId }) {
           {onCampus ? "On campus" : "Off campus"}
         </span>
       </div>
+      <FavoriteButton locationId={location.location_id} locationName={location.name} />
       <p className="location-address">{location.address}</p>
       <div className="location-meta">
         {otherCategories.map((category) => (

@@ -59,6 +59,25 @@ x-api-key: {{auth}}
 Authorization: Bearer {{token}}
 
 ###
+# Favorites (US-10): list, save (no duplicates), remove
+GET {{baseUrl}}/api/favorites
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}
+
+###
+POST {{baseUrl}}/api/favorites
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "location_id": "00000000-0000-0000-0000-000000000000" }
+
+###
+DELETE {{baseUrl}}/api/favorites/00000000-0000-0000-0000-000000000000
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}
+
+###
 # Submit a review (US-09); replace the id with a location_id from GET /api/locations
 POST {{baseUrl}}/api/locations/00000000-0000-0000-0000-000000000000/reviews
 x-api-key: {{auth}}

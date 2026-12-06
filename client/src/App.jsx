@@ -2,11 +2,16 @@ import { useState } from "react";
 import SearchView from "./components/SearchView.jsx";
 import BrowseView from "./components/BrowseView.jsx";
 import LocationDetail from "./components/LocationDetail.jsx";
+import FavoritesView from "./components/FavoritesView.jsx";
 import { RegisterForm, SignInForm } from "./components/AuthForms.jsx";
 import { useAuth } from "./auth.jsx";
 import { locationIdFromPath, navigate, usePath } from "./navigation.js";
 
-const VIEWS = { search: { label: "Search", path: "/" }, browse: { label: "Browse", path: "/browse" } };
+const VIEWS = {
+  search: { label: "Search", path: "/" },
+  browse: { label: "Browse", path: "/browse" },
+  favorites: { label: "Favorites", path: "/favorites" },
+};
 
 const AUTH_PAGES = { "/sign-in": SignInForm, "/register": RegisterForm };
 
@@ -78,6 +83,9 @@ export default function App() {
         </div>
         <div hidden={listHidden || listView !== "browse"}>
           <BrowseView />
+        </div>
+        <div hidden={listHidden || listView !== "favorites"}>
+          <FavoritesView />
         </div>
         {locationId && <LocationDetail locationId={locationId} />}
         {AuthPage && <AuthPage />}

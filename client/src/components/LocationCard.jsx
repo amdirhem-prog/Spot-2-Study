@@ -1,4 +1,5 @@
 import { locationPath, navigate } from "../navigation.js";
+import FavoriteButton from "./FavoriteButton.jsx";
 
 const ON_CAMPUS = "on-campus";
 
@@ -26,6 +27,7 @@ export default function LocationCard({ location }) {
           {onCampus ? "On campus" : "Off campus"}
         </span>
       </div>
+      <FavoriteButton locationId={location.location_id} locationName={location.name} />
       <p className="location-address">{location.address}</p>
       <div className="location-meta">
         {otherCategories.map((category) => (

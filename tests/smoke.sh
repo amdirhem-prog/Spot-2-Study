@@ -213,3 +213,36 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/a
 [[ "$code" == "401" ]] && pass "GET /api/favorites without sign-in -> 401" || fail "GET /api/favorites without sign-in -> $code"
 code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -H "x-api-key: $AUTH" -d '{}' "$BASE_URL/api/reviews")
 [[ "$code" == "401" ]] && pass "POST /api/reviews without sign-in -> 401" || fail "POST /api/reviews without sign-in -> $code"
+
+# Edit or delete your own review (US-13), using the review submitted above
+review_id=$(python3 -c 'import json; print(json.load(open("/tmp/p2_review.json"))["review_id"])')
+rev() { # $1 = method, $2 = review id, $3 = token, $4 = JSON body
+  curl -s -o /tmp/p2_rev.json -w "%{http_code}" -X "$1" -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+    ${3:+-H "Authorization: Bearer $3"} ${4:+-d "$4"} "$BASE_URL/api/reviews/$2"
+}
+review_field() { # $1 = field; prints the review's field from GET, or "missing" if the review is gone
+  curl -s -H "x-api-key: $AUTH" "$BASE_URL/api/locations/$location_id/reviews" | python3 -c "import json,sys; m=[x for x in json.load(sys.stdin)['reviews'] if x['review_id']=='$review_id']; print(m[0]['$1'] if m else 'missing')"
+}
+put_code=$(rev PUT "$review_id" "" '{"star_rating":1}')
+delete_code=$(rev DELETE "$review_id" "")
+[[ "$put_code" == "401" && "$delete_code" == "401" && "$(review_field star_rating)" == "4" ]] \
+  && pass "PUT/DELETE /api/reviews/:id without sign-in -> 401, review unchanged" || fail "PUT/DELETE without sign-in -> $put_code/$delete_code"
+put_code=$(rev PUT "$review_id" "$other_token" '{"star_rating":1}')
+delete_code=$(rev DELETE "$review_id" "$other_token")
+[[ "$put_code" == "403" && "$delete_code" == "403" && "$(review_field star_rating)" == "4" ]] \
+  && pass "PUT/DELETE another student's review -> 403, review unchanged" || fail "PUT/DELETE another student's review -> $put_code/$delete_code"
+for body in '{}' '{"star_rating":0}' '{"star_rating":6}' '{"star_rating":3.5}' '{"star_rating":2,"user_id":"x"}'; do
+  code=$(rev PUT "$review_id" "$review_token" "$body")
+  [[ "$code" == "400" ]] || fail "PUT /api/reviews/:id with $body -> $code"
+done
+[[ "$(review_field star_rating)" == "4" ]] && pass "PUT /api/reviews/:id with an invalid star rating or extra field -> 400, review unchanged" || fail "An invalid edit was saved"
+code=$(rev PUT 00000000-0000-0000-0000-000000000000 "$review_token" '{"star_rating":2}')
+[[ "$code" == "404" ]] && pass "PUT /api/reviews/:id for an unknown id -> 404" || fail "PUT /api/reviews/:id for an unknown id -> $code"
+code=$(rev PUT "$review_id" "$review_token" '{"star_rating":2,"comments":"Edited comment","seating_feedback":"Crowded"}')
+[[ "$code" == "200" && "$(review_field star_rating)" == "2" && "$(review_field comments)" == "Edited comment" \
+  && "$(review_field seating_feedback)" == "Crowded" && "$(review_field wifi_feedback)" == "None" ]] \
+  && pass "PUT /api/reviews/:id by the author -> 200, GET returns the updated values" || fail "PUT /api/reviews/:id by the author -> $code"
+before=$(review_count)
+code=$(rev DELETE "$review_id" "$review_token")
+[[ "$code" == "204" && "$(review_field star_rating)" == "missing" && "$(review_count)" == "$((before - 1))" ]] \
+  && pass "DELETE /api/reviews/:id by the author -> 204, removed from GET and the count" || fail "DELETE /api/reviews/:id by the author -> $code"

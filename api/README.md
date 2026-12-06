@@ -35,7 +35,7 @@ API will start on `http://localhost:3001`.
 - `POST /api/auth/register`, `POST /api/auth/sign-in`, `POST /api/auth/sign-out`, `GET /api/auth/me`
 
 > **Note:** The starter's sample `assignments` routes and table have been replaced by the Spot 2 Study routes.
-> `/api/favorites` and changes to `/api/reviews` already require sign-in; their routes are added with US-09, US-10 and US-13.
+> `/api/favorites` and `/api/reviews` (editing or deleting your own review, US-13) require sign-in.
 
 ### Local auth
 Requests must include `x-api-key: <API_KEY>` header (see `.env`). For teaching/demo, this is a simple shared secret. The API refuses to start if `API_KEY` is not set, and it only accepts connections from this computer (`127.0.0.1`).

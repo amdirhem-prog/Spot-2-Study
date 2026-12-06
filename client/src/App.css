@@ -331,6 +331,23 @@ body {
   margin-top: 8px;
 }
 
+.review-actions,
+.form-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.review-actions {
+  margin-top: 8px;
+}
+
+.review-form.review-edit {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
 .account {
   display: flex;
   gap: 8px;

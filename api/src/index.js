@@ -5,6 +5,7 @@ import cors from "cors";
 import { router as auth } from "./routes/auth.js";
 import { router as locations } from "./routes/locations.js";
 import { router as favorites } from "./routes/favorites.js";
+import { router as reviews } from "./routes/reviews.js";
 import { requireUser } from "./middleware/requireUser.js";
 
 const app = express();
@@ -33,9 +34,9 @@ app.use("/api/locations", locations);
 
 // Sign-in is required for favorites and for creating, editing or deleting reviews
 // (US-09, US-10, US-13). Submitting a review (POST /api/locations/:id/reviews) applies
-// requireUser in its route; review edit/delete routes come behind the /api/reviews guard.
+// requireUser in its route.
 app.use("/api/favorites", requireUser, favorites);
-app.use("/api/reviews", (req, res, next) => (req.method === "GET" ? next() : requireUser(req, res, next)));
+app.use("/api/reviews", requireUser, reviews);
 
 // 404
 app.use((req, res) => res.status(404).json({ error: "Not Found" }));

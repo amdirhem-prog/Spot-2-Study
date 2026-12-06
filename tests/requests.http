@@ -93,6 +93,20 @@ Content-Type: application/json
 }
 
 ###
+# Edit your own review (US-13); replace the id with a review_id from GET /api/locations/:id/reviews
+PUT {{baseUrl}}/api/reviews/00000000-0000-0000-0000-000000000000
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "star_rating": 5, "comments": "Even quieter after finals" }
+
+###
+DELETE {{baseUrl}}/api/reviews/00000000-0000-0000-0000-000000000000
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}
+
+###
 POST {{baseUrl}}/api/auth/sign-out
 x-api-key: {{auth}}
 Authorization: Bearer {{token}}

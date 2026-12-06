@@ -77,7 +77,7 @@ export default function App() {
         <AccountControls path={path} />
       </header>
       <main>
-        {/* Both views stay mounted so their results and filters are kept when switching or opening a detail. */}
+        {/* Views stay mounted so their results are kept when switching or opening a detail; filters are shared (US-12). */}
         <div hidden={listHidden || listView !== "search"}>
           <SearchView />
         </div>

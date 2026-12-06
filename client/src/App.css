@@ -107,6 +107,12 @@ body {
   gap: 6px;
 }
 
+.filters .link-button:disabled {
+  color: #9aa5b1;
+  cursor: default;
+  text-decoration: none;
+}
+
 .location-list {
   display: grid;
   gap: 12px;

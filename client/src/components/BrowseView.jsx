@@ -1,30 +1,21 @@
-import { useState } from "react";
+import FilterControls from "./FilterControls.jsx";
 import LocationList from "./LocationList.jsx";
+import { useFilters } from "../filters.jsx";
 import { useLocations } from "../useLocations.js";
 
 export default function BrowseView() {
-  const [onCampusOnly, setOnCampusOnly] = useState(false);
-  const { locations, loading, error } = useLocations({ on_campus: onCampusOnly ? "true" : undefined });
+  const { active, query } = useFilters();
+  const { locations, loading, error } = useLocations(query);
 
   return (
     <section className="view">
       <h2>Browse study locations</h2>
-      <fieldset className="filters">
-        <legend>Filters</legend>
-        <label>
-          <input
-            type="checkbox"
-            checked={onCampusOnly}
-            onChange={(event) => setOnCampusOnly(event.target.checked)}
-          />
-          On-campus only
-        </label>
-      </fieldset>
+      <FilterControls />
       <LocationList
         locations={locations}
         loading={loading}
         error={error}
-        emptyMessage="No study locations to show."
+        emptyMessage={active ? "No study locations match your filters." : "No study locations to show."}
       />
     </section>
   );

@@ -1,19 +1,24 @@
 import { useState } from "react";
+import FilterControls from "./FilterControls.jsx";
 import LocationList from "./LocationList.jsx";
+import { useFilters } from "../filters.jsx";
 import { useLocations } from "../useLocations.js";
 
 export default function SearchView() {
-  const [term, setTerm] = useState("");
-  const [submittedTerm, setSubmittedTerm] = useState(null);
-  const [wifiOnly, setWifiOnly] = useState(false);
+  const { term, active, query, update } = useFilters();
+  const [draft, setDraft] = useState(term ?? "");
+  const [shownTerm, setShownTerm] = useState(term);
+  // Keep the input in step when the shared term changes elsewhere (for example, Clear all filters).
+  if (term !== shownTerm) {
+    setShownTerm(term);
+    setDraft(term ?? "");
+  }
 
-  const filters =
-    submittedTerm === null ? null : { q: submittedTerm, wifi: wifiOnly ? "true" : undefined };
-  const { locations, loading, error } = useLocations(filters);
+  const { locations, loading, error } = useLocations(active ? query : null);
 
   function handleSubmit(event) {
     event.preventDefault();
-    setSubmittedTerm(term.trim());
+    update({ term: draft.trim() });
   }
 
   return (
@@ -22,22 +27,16 @@ export default function SearchView() {
       <form className="search-form" role="search" onSubmit={handleSubmit}>
         <input
           type="search"
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
           placeholder="Name, address, amenity, or category"
           aria-label="Search term"
           maxLength={100}
         />
         <button type="submit">Search</button>
       </form>
-      <fieldset className="filters">
-        <legend>Filters</legend>
-        <label>
-          <input type="checkbox" checked={wifiOnly} onChange={(event) => setWifiOnly(event.target.checked)} />
-          Has Wi-Fi
-        </label>
-      </fieldset>
-      {submittedTerm === null ? (
+      <FilterControls />
+      {!active ? (
         <p className="message">Enter a search term and select Search.</p>
       ) : (
         <LocationList

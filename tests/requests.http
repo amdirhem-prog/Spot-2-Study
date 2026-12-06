@@ -59,6 +59,21 @@ x-api-key: {{auth}}
 Authorization: Bearer {{token}}
 
 ###
+# Submit a review (US-09); replace the id with a location_id from GET /api/locations
+POST {{baseUrl}}/api/locations/00000000-0000-0000-0000-000000000000/reviews
+x-api-key: {{auth}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "star_rating": 4,
+  "comments": "Quiet on the fourth floor",
+  "visit_datetime": "2026-12-01T14:00:00-08:00",
+  "seating_feedback": "Plenty of tables",
+  "wifi_feedback": "Fast"
+}
+
+###
 POST {{baseUrl}}/api/auth/sign-out
 x-api-key: {{auth}}
 Authorization: Bearer {{token}}

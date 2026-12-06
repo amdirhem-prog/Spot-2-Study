@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchLocationReviews } from "../fetchLocations.js";
+import ReviewForm from "./ReviewForm.jsx";
 
 // Fills the stars to the exact rating, so an average of 4.5 shows four and a half stars.
 function Stars({ rating }) {
@@ -18,20 +19,24 @@ function formatVisit(value) {
 }
 
 export default function LocationReviews({ locationId }) {
-  const [ratings, setRatings] = useState(undefined);
+  const [loaded, setLoaded] = useState({ locationId: null, ratings: undefined });
   const [error, setError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    setRatings(undefined);
     setError("");
     fetchLocationReviews(locationId)
-      .then((data) => !cancelled && setRatings(data))
+      .then((data) => !cancelled && setLoaded({ locationId, ratings: data }))
       .catch((err) => !cancelled && setError(err.message));
     return () => {
       cancelled = true;
     };
-  }, [locationId]);
+  }, [locationId, reloadCount]);
+
+  // Ratings from a previously viewed location are not shown while this one loads; a reload after
+  // submitting a review keeps the current list on screen.
+  const ratings = loaded.locationId === locationId ? loaded.ratings : undefined;
 
   let content;
   if (error) content = <p className="message error">{error}</p>;
@@ -73,6 +78,7 @@ export default function LocationReviews({ locationId }) {
     <section className="location-reviews" aria-labelledby="ratings-heading">
       <h3 id="ratings-heading">Student ratings</h3>
       {content}
+      <ReviewForm locationId={locationId} onSubmitted={() => setReloadCount((count) => count + 1)} />
     </section>
   );
 }

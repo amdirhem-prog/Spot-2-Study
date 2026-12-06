@@ -88,6 +88,38 @@ paths:
           description: No study location has this id (including ids that are not valid UUIDs)
         "400":
           description: The id has malformed URL encoding
+    post:
+      summary: Submit a review for a study location (US-09)
+      description: >-
+        Requires sign-in. The review is linked to the signed-in student from the session; a user_id in
+        the body is rejected. Comments, seating feedback and Wi-Fi feedback are optional (seating and
+        Wi-Fi pending Analyst Open Question 5). visit_datetime defaults to the time of submission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: location_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewReview"
+      responses:
+        "201":
+          description: The saved review, as returned by GET /api/locations/{location_id}/reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "400":
+          description: Star rating missing, not a whole number, or outside 1-5; invalid visit_datetime; unknown fields; or malformed JSON
+        "401":
+          description: Sign in required, or session invalid or expired
+        "404":
+          description: No study location has this id (including ids that are not valid UUIDs)
   /api/auth/register:
     post:
       summary: Register a student (Supabase Auth account + users profile with the same UUID)
@@ -179,6 +211,16 @@ components:
         star_rating: { type: integer, minimum: 1, maximum: 5 }
         comments: { type: string, nullable: true }
         visit_datetime: { type: string, format: date-time }
+        seating_feedback: { type: string, nullable: true }
+        wifi_feedback: { type: string, nullable: true }
+    NewReview:
+      type: object
+      required: [star_rating]
+      additionalProperties: false
+      properties:
+        star_rating: { type: integer, minimum: 1, maximum: 5 }
+        comments: { type: string, nullable: true }
+        visit_datetime: { type: string, format: date-time, description: ISO 8601 with a time zone offset }
         seating_feedback: { type: string, nullable: true }
         wifi_feedback: { type: string, nullable: true }
     Registration:

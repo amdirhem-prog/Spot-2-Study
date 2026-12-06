@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
 // Minimal client-side routing so each location detail view has its own URL (US-07, US-11).
-export function navigate(path, state = null) {
-  window.history.pushState(state, "", path);
+export function navigate(path, state = null, { replace = false } = {}) {
+  if (replace) window.history.replaceState(state, "", path);
+  else window.history.pushState(state, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 

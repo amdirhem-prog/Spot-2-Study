@@ -1,6 +1,7 @@
 import express from "express";
 import { z } from "zod";
 import { supabase } from "../lib/supabase.js";
+import { requireUser } from "../middleware/requireUser.js";
 
 export const router = express.Router();
 
@@ -75,29 +76,76 @@ router.get("/:id", async (req, res, next) => {
   return res.json(toLocation(data));
 });
 
-// GET /api/locations/:id/reviews -> ratings from other students (US-08), open to visitors.
-// Only the reviewer's username is returned, never their email address or phone number.
-router.get("/:id/reviews", async (req, res, next) => {
-  if (!LocationId.safeParse(req.params.id).success) {
-    return res.status(404).json({ error: "Study location not found" });
-  }
-  const { data: location, error: locationError } = await supabase
+// Reviewers are identified by username only, never by email address or phone number.
+const REVIEW_COLUMNS = "review_id, star_rating, comments, visit_datetime, seating_feedback, wifi_feedback, users(username)";
+const toReview = ({ users, ...review }) => ({ ...review, username: users?.username ?? null });
+
+async function locationExists(locationId) {
+  if (!LocationId.safeParse(locationId).success) return false;
+  const { data, error } = await supabase
     .from("study_locations")
     .select("location_id")
-    .eq("location_id", req.params.id)
+    .eq("location_id", locationId)
     .maybeSingle();
-  if (locationError) return next(locationError);
-  if (!location) return res.status(404).json({ error: "Study location not found" });
+  if (error) throw error;
+  return Boolean(data);
+}
+
+// GET /api/locations/:id/reviews -> ratings from other students (US-08), open to visitors.
+router.get("/:id/reviews", async (req, res, next) => {
+  try {
+    if (!(await locationExists(req.params.id))) return res.status(404).json({ error: "Study location not found" });
+  } catch (err) {
+    return next(err);
+  }
 
   const { data, error } = await supabase
     .from("reviews")
-    .select("review_id, star_rating, comments, visit_datetime, seating_feedback, wifi_feedback, users(username)")
+    .select(REVIEW_COLUMNS)
     .eq("location_id", req.params.id)
     .order("visit_datetime", { ascending: false });
   if (error) return next(error);
 
-  const reviews = data.map(({ users, ...review }) => ({ ...review, username: users?.username ?? null }));
+  const reviews = data.map(toReview);
   const total = reviews.reduce((sum, review) => sum + review.star_rating, 0);
   const average_rating = reviews.length ? Math.round((total / reviews.length) * 10) / 10 : null;
   return res.json({ average_rating, rating_count: reviews.length, reviews });
+});
+
+const optionalText = z
+  .string()
+  .trim()
+  .nullish()
+  .transform((value) => value || null);
+
+// Seating and Wi-Fi feedback stay optional until Analyst Open Question 5 is answered.
+const NewReview = z
+  .object({
+    star_rating: z.number().int().min(1).max(5),
+    comments: optionalText,
+    visit_datetime: z.string().datetime({ offset: true }).optional(),
+    seating_feedback: optionalText,
+    wifi_feedback: optionalText,
+  })
+  .strict();
+
+// POST /api/locations/:id/reviews -> submit a review (US-09). Requires sign-in; the
+// review is linked to the signed-in user from the session, never a user_id in the body.
+router.post("/:id/reviews", requireUser, async (req, res, next) => {
+  try {
+    if (!(await locationExists(req.params.id))) return res.status(404).json({ error: "Study location not found" });
+  } catch (err) {
+    return next(err);
+  }
+
+  const parse = NewReview.safeParse(req.body ?? {});
+  if (!parse.success) return res.status(400).json({ error: parse.error.flatten() });
+
+  const { data, error } = await supabase
+    .from("reviews")
+    .insert({ ...parse.data, user_id: req.user.user_id, location_id: req.params.id })
+    .select(REVIEW_COLUMNS)
+    .single();
+  if (error) return next(error);
+  return res.status(201).json(toReview(data));
 });

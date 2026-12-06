@@ -133,6 +133,37 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/a
 code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/locations/$location_id/reviews")
 [[ "$code" == "401" ]] && pass "GET /api/locations/:id/reviews without x-api-key -> 401" || fail "GET /api/locations/:id/reviews without x-api-key -> $code"
 
+# Submit a review (US-09): requires sign-in, linked to the signed-in user
+review_count() { curl -s -H "x-api-key: $AUTH" "$BASE_URL/api/locations/$location_id/reviews" | python3 -c 'import json,sys; print(json.load(sys.stdin)["rating_count"])'; }
+before=$(review_count)
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d '{"star_rating":4}' "$BASE_URL/api/locations/$location_id/reviews")
+[[ "$code" == "401" && "$(review_count)" == "$before" ]] && pass "POST /api/locations/:id/reviews without sign-in -> 401, nothing saved" || fail "POST /api/locations/:id/reviews without sign-in -> $code"
+review_token=$(curl -s -X POST -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"$user\",\"password\":\"$pw\"}" "$BASE_URL/api/auth/sign-in" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+post_review() { # $1 = JSON body, $2 = location id
+  curl -s -o /tmp/p2_review.json -w "%{http_code}" -X POST -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+    -H "Authorization: Bearer $review_token" -d "$1" "$BASE_URL/api/locations/${2:-$location_id}/reviews"
+}
+for body in '{}' '{"star_rating":0}' '{"star_rating":6}' '{"star_rating":3.5}' '{"star_rating":"4"}'; do
+  code=$(post_review "$body")
+  [[ "$code" == "400" ]] || fail "POST /api/locations/:id/reviews with $body -> $code"
+done
+[[ "$(review_count)" == "$before" ]] && pass "POST /api/locations/:id/reviews with a missing or invalid star rating -> 400, nothing saved" || fail "An invalid review was saved"
+code=$(post_review '{"star_rating":4}' 00000000-0000-0000-0000-000000000000)
+[[ "$code" == "404" ]] && pass "POST /api/locations/:id/reviews for an unknown id -> 404" || fail "POST /api/locations/:id/reviews for an unknown id -> $code"
+code=$(post_review '{"star_rating":4,"seating_feedback":"Plenty of tables","wifi_feedback":"Fast"}')
+[[ "$code" == "201" ]] || fail "POST /api/locations/:id/reviews without comments -> $code"
+curl -s -H "x-api-key: $AUTH" "$BASE_URL/api/locations/$location_id/reviews" > /tmp/p2_reviews.json
+python3 - "$user" "$before" <<'PY' && pass "POST /api/locations/:id/reviews without comments -> 201, linked to the user and returned by GET" || fail "Submitted review is not returned correctly"
+import json, sys
+created = json.load(open("/tmp/p2_review.json"))
+r = json.load(open("/tmp/p2_reviews.json"))
+assert created["username"] == sys.argv[1] and created["comments"] is None and created["star_rating"] == 4
+assert r["rating_count"] == int(sys.argv[2]) + 1
+assert any(x["review_id"] == created["review_id"] and x["username"] == sys.argv[1] for x in r["reviews"])
+PY
+
 # Favorites and review changes require sign-in
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/favorites")
 [[ "$code" == "401" ]] && pass "GET /api/favorites without sign-in -> 401" || fail "GET /api/favorites without sign-in -> $code"

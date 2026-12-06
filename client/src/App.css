@@ -330,3 +330,147 @@ body {
 .review-feedback {
   margin-top: 8px;
 }
+
+.account {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.account-name {
+  font-weight: 600;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #9d2235;
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button:hover,
+.link-button:focus-visible {
+  text-decoration: underline;
+}
+
+.primary-button {
+  justify-self: start;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: #9d2235;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-view {
+  max-width: 400px;
+  padding: 16px;
+  border: 1px solid #e4e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.auth-form,
+.review-form {
+  display: grid;
+  gap: 12px;
+}
+
+.auth-form label,
+.review-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  color: #3e4c59;
+}
+
+.auth-form input,
+.review-form input,
+.review-form textarea {
+  padding: 8px 10px;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: normal;
+}
+
+.auth-form .message,
+.review-form .message {
+  padding: 0;
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #616e7c;
+}
+
+.review-form {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e7eb;
+}
+
+.review-form h4 {
+  margin: 0;
+}
+
+.review-signin-prompt {
+  margin: 16px 0 0;
+}
+
+.star-input {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.star-input legend {
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: #3e4c59;
+}
+
+.star-input label {
+  display: block;
+  cursor: pointer;
+}
+
+.star-input input {
+  position: absolute;
+  opacity: 0;
+}
+
+.star-input .star {
+  font-size: 1.6rem;
+  color: #cbd2d9;
+}
+
+.star-input .star.selected {
+  color: #c98a00;
+}
+
+.star-input input:focus-visible + .star {
+  outline: 2px solid #9d2235;
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

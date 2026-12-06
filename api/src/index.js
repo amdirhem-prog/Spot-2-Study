@@ -31,7 +31,8 @@ app.use("/api/auth", auth);
 app.use("/api/locations", locations);
 
 // Sign-in is required for favorites and for creating, editing or deleting reviews
-// (US-09, US-10, US-13). Those routes are added with their user stories behind these guards.
+// (US-09, US-10, US-13). Submitting a review (POST /api/locations/:id/reviews) applies
+// requireUser in its route; favorites and review edit/delete routes come behind these guards.
 app.use("/api/favorites", requireUser);
 app.use("/api/reviews", (req, res, next) => (req.method === "GET" ? next() : requireUser(req, res, next)));
 

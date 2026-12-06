@@ -34,12 +34,17 @@ export function apiErrorMessage(body, fallback) {
   return messages.length ? messages.join(" ") : fallback;
 }
 
-async function postJson(path, body, token) {
-  const headers = { "Content-Type": "application/json" };
+async function requestJson(method, path, body, token) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(path, { method: "POST", headers, body: JSON.stringify(body) });
+  const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   return { response, data };
+}
+
+function postJson(path, body, token) {
+  return requestJson("POST", path, body, token);
 }
 
 export function AuthProvider({ children }) {
@@ -94,4 +99,4 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-export { postJson };
+export { postJson, requestJson };

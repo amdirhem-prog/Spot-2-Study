@@ -1,16 +1,11 @@
 import { useState } from "react";
 import { apiErrorMessage, postJson, useAuth } from "../auth.jsx";
-import { navigate } from "../navigation.js";
+import AuthPrompt from "./AuthPrompt.jsx";
 
 // Current local time in the format a datetime-local input expects (YYYY-MM-DDTHH:mm).
 function nowForInput() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-
-function goToAuth(event, path) {
-  event.preventDefault();
-  navigate(path, { returnTo: window.location.pathname });
 }
 
 export default function ReviewForm({ locationId, onSubmitted }) {
@@ -21,20 +16,7 @@ export default function ReviewForm({ locationId, onSubmitted }) {
   const [busy, setBusy] = useState(false);
   const [formKey, setFormKey] = useState(0);
 
-  if (!session) {
-    return (
-      <p className="review-signin-prompt">
-        <a href="/sign-in" onClick={(event) => goToAuth(event, "/sign-in")}>
-          Sign in
-        </a>{" "}
-        or{" "}
-        <a href="/register" onClick={(event) => goToAuth(event, "/register")}>
-          register
-        </a>{" "}
-        to rate this location.
-      </p>
-    );
-  }
+  if (!session) return <AuthPrompt action="rate this location" className="review-signin-prompt" />;
 
   async function onSubmit(event) {
     event.preventDefault();

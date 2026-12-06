@@ -120,6 +120,72 @@ paths:
           description: Sign in required, or session invalid or expired
         "404":
           description: No study location has this id (including ids that are not valid UUIDs)
+  /api/favorites:
+    get:
+      summary: The signed-in student's favorites, most recently saved first (US-10)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Favorites with their study locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Favorite"
+        "401":
+          description: Sign in required, or session invalid or expired
+    post:
+      summary: Save a study location to the signed-in student's favorites (US-10)
+      description: >-
+        The favorite belongs to the signed-in student from the session. Saving a location that is
+        already a favorite does not create a duplicate; it returns the existing favorite with 200.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewFavorite"
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Favorite"
+        "200":
+          description: Already a favorite; the existing favorite is returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Favorite"
+        "400":
+          description: location_id missing or not a UUID, unknown fields, or malformed JSON
+        "401":
+          description: Sign in required, or session invalid or expired
+        "404":
+          description: No study location has this id
+  /api/favorites/{location_id}:
+    delete:
+      summary: Remove a study location from the signed-in student's favorites (US-10)
+      description: Removing a location that is not a favorite also returns 204.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: location_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Removed (or was not a favorite)
+        "401":
+          description: Sign in required, or session invalid or expired
+        "404":
+          description: The id is not a valid UUID
   /api/auth/register:
     post:
       summary: Register a student (Supabase Auth account + users profile with the same UUID)
@@ -223,6 +289,20 @@ components:
         visit_datetime: { type: string, format: date-time, description: ISO 8601 with a time zone offset }
         seating_feedback: { type: string, nullable: true }
         wifi_feedback: { type: string, nullable: true }
+    NewFavorite:
+      type: object
+      required: [location_id]
+      additionalProperties: false
+      properties:
+        location_id: { type: string, format: uuid }
+    Favorite:
+      type: object
+      properties:
+        favorite_id: { type: string, format: uuid }
+        location_id: { type: string, format: uuid }
+        saved_at: { type: string, format: date-time }
+        location:
+          $ref: "#/components/schemas/StudyLocation"
     Registration:
       type: object
       required: [username, password]

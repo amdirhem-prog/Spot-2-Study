@@ -20,7 +20,9 @@ const LocationQuery = z
 
 const ON_CAMPUS = "on-campus";
 
-function toLocation(row) {
+export const LOCATION_COLUMNS = "*, location_categories(categories(category_name))";
+
+export function toLocation(row) {
   const { location_categories, ...location } = row;
   const categories = location_categories
     .map((link) => link.categories?.category_name)
@@ -44,7 +46,7 @@ router.get("/", async (req, res, next) => {
 
   let query = supabase
     .from("study_locations")
-    .select("*, location_categories(categories(category_name))")
+    .select(LOCATION_COLUMNS)
     .order("name");
   if (wifi !== undefined) query = query.eq("wifi_available", wifi);
 
@@ -68,7 +70,7 @@ router.get("/:id", async (req, res, next) => {
   }
   const { data, error } = await supabase
     .from("study_locations")
-    .select("*, location_categories(categories(category_name))")
+    .select(LOCATION_COLUMNS)
     .eq("location_id", req.params.id)
     .maybeSingle();
   if (error) return next(error);

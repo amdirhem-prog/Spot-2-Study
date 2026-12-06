@@ -164,6 +164,50 @@ assert r["rating_count"] == int(sys.argv[2]) + 1
 assert any(x["review_id"] == created["review_id"] and x["username"] == sys.argv[1] for x in r["reviews"])
 PY
 
+# Favorites (US-10): save, no duplicates, per-user, kept after signing out and back in, remove
+sign_in() { curl -s -X POST -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"$1\",\"password\":\"$pw\"}" "$BASE_URL/api/auth/sign-in" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])'; }
+fav() { # $1 = method, $2 = path suffix, $3 = token, $4 = JSON body
+  curl -s -o /tmp/p2_fav.json -w "%{http_code}" -X "$1" -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+    ${3:+-H "Authorization: Bearer $3"} ${4:+-d "$4"} "$BASE_URL/api/favorites$2"
+}
+fav_ids() { fav GET "" "$1" > /dev/null; python3 -c 'import json; print(" ".join(f["location_id"] for f in json.load(open("/tmp/p2_fav.json"))))'; }
+code=$(fav POST "" "" "{\"location_id\":\"$location_id\"}")
+[[ "$code" == "401" ]] && pass "POST /api/favorites without sign-in -> 401" || fail "POST /api/favorites without sign-in -> $code"
+code=$(fav DELETE "/$location_id" "")
+[[ "$code" == "401" ]] && pass "DELETE /api/favorites/:id without sign-in -> 401" || fail "DELETE /api/favorites/:id without sign-in -> $code"
+[[ -z "$(fav_ids "$review_token")" ]] && pass "GET /api/favorites for a new student -> empty list" || fail "New student already has favorites"
+code=$(fav POST "" "$review_token" "{\"location_id\":\"$location_id\"}")
+python3 - "$location_id" <<'PY' && [[ "$code" == "201" ]] && pass "POST /api/favorites -> 201 with saved_at and the location" || fail "POST /api/favorites -> $code"
+import json, sys
+f = json.load(open("/tmp/p2_fav.json"))
+assert f["location_id"] == sys.argv[1] and f["saved_at"] and f["location"]["location_id"] == sys.argv[1]
+PY
+first_id=$(python3 -c 'import json; print(json.load(open("/tmp/p2_fav.json"))["favorite_id"])')
+code=$(fav POST "" "$review_token" "{\"location_id\":\"$location_id\"}")
+same_id=$(python3 -c 'import json; print(json.load(open("/tmp/p2_fav.json"))["favorite_id"])')
+[[ "$code" == "200" && "$same_id" == "$first_id" && "$(fav_ids "$review_token")" == "$location_id" ]] \
+  && pass "POST /api/favorites again -> 200, no duplicate" || fail "Saving twice -> $code, list: $(fav_ids "$review_token")"
+code=$(fav POST "" "$review_token" '{"location_id":"00000000-0000-0000-0000-000000000000"}')
+[[ "$code" == "404" ]] && pass "POST /api/favorites for an unknown location -> 404" || fail "POST /api/favorites for an unknown location -> $code"
+for body in '{}' '{"location_id":"not-a-uuid"}' "{\"location_id\":\"$location_id\",\"user_id\":\"$location_id\"}"; do
+  code=$(fav POST "" "$review_token" "$body")
+  [[ "$code" == "400" ]] || fail "POST /api/favorites with $body -> $code"
+done
+pass "POST /api/favorites with a missing, invalid or extra field -> 400"
+other="$user-b"
+curl -s -o /dev/null -X POST -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
+  -d "{\"username\":\"$other\",\"password\":\"$pw\",\"email\":\"$other@example.com\"}" "$BASE_URL/api/auth/register"
+other_token=$(sign_in "$other")
+code=$(fav DELETE "/$location_id" "$other_token")
+[[ -z "$(fav_ids "$other_token")" && "$(fav_ids "$review_token")" == "$location_id" ]] \
+  && pass "Another student's favorites list and DELETE don't touch this student's favorites" || fail "Favorites leaked between students"
+curl -s -o /dev/null -X POST -H "x-api-key: $AUTH" -H "Authorization: Bearer $review_token" "$BASE_URL/api/auth/sign-out"
+review_token=$(sign_in "$user")
+[[ "$(fav_ids "$review_token")" == "$location_id" ]] && pass "Favorites are kept after signing out and back in" || fail "Favorites lost after signing in again"
+code=$(fav DELETE "/$location_id" "$review_token")
+[[ "$code" == "204" && -z "$(fav_ids "$review_token")" ]] && pass "DELETE /api/favorites/:id -> 204, removed from the list" || fail "DELETE /api/favorites/:id -> $code"
+
 # Favorites and review changes require sign-in
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/favorites")
 [[ "$code" == "401" ]] && pass "GET /api/favorites without sign-in -> 401" || fail "GET /api/favorites without sign-in -> $code"

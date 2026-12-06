@@ -1,13 +1,14 @@
 # Spot 2 Study — Workspace Rules
 
-These rules apply to everyone who contributes to the Spot 2 Study repository (`client/`, `api/`, `supabase/`, `docs/`).
+These rules apply to everyone who contributes to the Spot 2 Study repository (`client/`, `api/`, `db/`, `tests/`, `docs/`).
 
 ---
 
 ## 1. Scope Rules
 
-- Build only what the Analyst's **Level 1 Specification** and the **approved User Stories List** describe. The working breakdown is in [`docs/TASK-LIST.md`](./TASK-LIST.md).
-- Do not build rejected user stories. Do not add features, screens, or data fields that the Analyst documents don't call for.
+- Build only what the Analyst's **Level 2 Specification** (Specification 2) and its **13 updated user stories** describe, using the instructor's **Prototype 2 starter** as the project base. Specification 2 replaces the Level 1 Specification and User Stories List. The working breakdown is in [`docs/TASK-LIST.md`](./TASK-LIST.md).
+- Do not build items listed as out of scope in `TASK-LIST.md`. Do not add features, screens, tables, or data fields that Specification 2 doesn't call for.
+- The database follows the six entities in the Specification 2 Data Schema Document: User, StudyLocation, Review, Favorite, Category, and LocationCategory.
 - If a requirement is unclear, add it to the *Open Questions* section of `TASK-LIST.md` and ask the Analyst before writing code.
 - Use the project name **Spot 2 Study** in code, docs, and UI text.
 
@@ -36,17 +37,33 @@ These rules apply to everyone who contributes to the Spot 2 Study repository (`c
 | Route, controller, service files | `camelCase.js`      | `locations.js`              |
 | URL paths                    | lowercase, plural nouns, `kebab-case` | `/api/locations/:id/reviews` |
 | JSON request/response fields | `camelCase`             | `noiseLevel`                |
-| Environment variables        | `UPPER_SNAKE_CASE`      | `SUPABASE_URL`              |
+| Environment variables        | `UPPER_SNAKE_CASE`      | `SUPABASE_URL`, `API_KEY`   |
+| API contract                 | one OpenAPI 3 file      | `api/openapi.yaml`          |
 
-### Database (`/supabase`)
+### Database (`/db`)
 | Item                         | Convention              | Example                     |
 | ---------------------------- | ----------------------- | --------------------------- |
-| Tables                       | plural `snake_case`     | `locations`, `reviews`      |
-| Columns                      | `snake_case`            | `noise_level`, `created_at` |
-| Primary keys                 | `id`                    | `id`                        |
-| Foreign keys                 | `<singular_table>_id`   | `location_id`               |
-| Migration files              | `<timestamp>_<description>.sql` | `20261101120000_create_locations.sql` |
-| Seed files                   | `seed.sql` or `<description>_seed.sql` | `locations_seed.sql` |
+| Tables                       | plural `snake_case` of the entity name | `users`, `study_locations`, `location_categories` |
+| Columns                      | `snake_case`, exactly as named in the Data Schema Document | `noise_level`, `wifi_available`, `visit_datetime` |
+| Primary keys                 | UUID, named as in the Data Schema Document | `user_id`, `location_id`, `location_category_id` |
+| Foreign keys                 | same name as the primary key they reference | `reviews.location_id` → `study_locations.location_id` |
+| SQL files                    | `NN_<description>.sql`, run in number order (from the Prototype 2 starter) | `01_schema.sql`, `02_seed.sql`, `03_policies.sql` |
+
+Entity-to-table mapping:
+
+| Entity (Specification 2) | Table |
+| ------------------------ | ----- |
+| User                     | `users` |
+| StudyLocation            | `study_locations` |
+| Review                   | `reviews` |
+| Favorite                 | `favorites` |
+| Category                 | `categories` |
+| LocationCategory         | `location_categories` |
+
+The `/supabase` folder from the initial scaffold is kept as is. New SQL goes in `/db`.
+
+### Tests (`/tests`)
+- The cURL smoke test is `tests/smoke.sh`. Sample requests are in `tests/requests.http`.
 
 ### Docs (`/docs`)
 - Main project documents use `UPPER-KEBAB-CASE.md` (for example, `PRD.md`, `TASK-LIST.md`, `WORKSPACE-RULES.md`).
@@ -62,7 +79,7 @@ These rules apply to everyone who contributes to the Spot 2 Study repository (`c
   ```
 
   - **type:** `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
-  - **scope (required):** `client`, `api`, `supabase`, `docs`, or a task ID such as `T-05.1`. Every commit message must include a scope.
+  - **scope (required):** `client`, `api`, `db`, `tests`, `docs`, or a task ID such as `T-05.1`. Every commit message must include a scope.
   - **summary:** imperative mood, lowercase (task IDs keep their `T-xx.x` form), no period, 72 characters or fewer
 
   Examples:
@@ -74,7 +91,7 @@ These rules apply to everyone who contributes to the Spot 2 Study repository (`c
 
 - Each commit is one logical change. Don't mix unrelated changes in a single commit.
 - Put the task ID (`T-xx.x`) in the commit message when the commit implements a task.
-- Never commit secrets, API keys, or `.env` files. Use `.env.example` to document required variables, with placeholder values only.
+- Never commit secrets, API keys, or `.env` files. Use `api/.env.example` to document required variables, with placeholder values only. The Supabase service-role key must never appear in client code.
 - Don't commit generated or ignored files (`node_modules/`, `dist/`, `build/`, `.DS_Store`).
 
 ---
@@ -114,6 +131,7 @@ These rules apply to everyone who contributes to the Spot 2 Study repository (`c
    - All review comments are resolved.
    - All acceptance criteria for the task have been checked.
    - The app still runs locally (client with Vite, API with Node).
+   - `tests/smoke.sh` passes against the local API, and `api/openapi.yaml` matches any endpoint changes.
 5. Use **squash and merge** so each pull request becomes one commit on `main`.
 
 ---
@@ -126,7 +144,9 @@ These rules apply to everyone who contributes to the Spot 2 Study repository (`c
 - Naming follows Section 2.
 - No secrets, credentials, or `.env` files are included.
 - The code is readable, and any non-obvious logic has a short comment.
-- Database changes are made through new migration files in `/supabase/`, not by editing migrations that have already been applied.
+- Database changes are made in the `/db` SQL files, and table and column names match the Data Schema Document.
+- Access rules are kept: visitors can use discovery features, only signed-in users can save favorites or submit reviews, and users can edit or delete only their own reviews.
+- Every API request still goes through the `x-api-key` check, and the client calls only the API, never Supabase directly.
 
 ### Review etiquette:
 - Review the code, not the person. Be specific and constructive.
@@ -138,9 +158,9 @@ These rules apply to everyone who contributes to the Spot 2 Study repository (`c
 
 ## 7. Collaboration Rules
 
-- **Source of truth:** The Analyst's Level 1 Specification and the approved User Stories List define the requirements. `docs/PRD.md` and `docs/TASK-LIST.md` are derived from them and must stay consistent with them.
+- **Source of truth:** The Analyst's Level 2 Specification defines the requirements, and the instructor's Prototype 2 starter defines the project setup. `docs/PRD.md` and `docs/TASK-LIST.md` are derived from them and must stay consistent with them.
 - **Task ownership:** Assign yourself to a task before starting it, so two people don't work on the same task.
 - **Communication:** Raise blockers and requirement questions early. Send questions about requirements to the Analyst.
-- **Documentation:** Update the relevant file in `/docs/` (PRD, site map, OpenAPI, deployment notes) in the same pull request as the code change it describes.
-- **Environment setup:** Each contributor keeps their own local `.env` files. Never share credentials in commits, pull requests, or issues.
+- **Documentation:** Update the relevant docs (`/docs` files, `api/openapi.yaml`, `api/README.md`) in the same pull request as the code change they describe.
+- **Environment setup:** Each contributor keeps their own local `api/.env` file, copied from `api/.env.example`. Never share credentials in commits, pull requests, or issues.
 - **Respect `main`:** If a merge breaks `main`, fixing it is the top priority for the person who merged it.

@@ -71,13 +71,8 @@ create table if not exists public.location_categories (
   constraint location_categories_location_category_unique unique (location_id, category_id)
 );
 
--- Starter sample table used by the sample /api/assignments route and 02_seed.sql.
--- Remove it when T-00.3 replaces the seed and the Spot 2 Study routes replace the sample route.
-create table if not exists public.assignments (
-  id bigserial primary key,
-  title text not null,
-  dueDate timestamptz
-);
+-- The starter's sample assignments table is replaced by the Spot 2 Study tables.
+drop table if exists public.assignments;
 
 -- Row Level Security on, with no policies: Supabase's anon and authenticated roles get no rows,
 -- so data is reached only through the Express API (service role bypasses RLS).
@@ -88,4 +83,3 @@ alter table public.reviews enable row level security;
 alter table public.favorites enable row level security;
 alter table public.categories enable row level security;
 alter table public.location_categories enable row level security;
-alter table public.assignments enable row level security;

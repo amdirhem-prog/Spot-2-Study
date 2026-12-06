@@ -66,31 +66,37 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "x-api-key: $AUTH" -H "
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" -H "Authorization: Bearer $token" "$BASE_URL/api/auth/me")
 [[ "$code" == "401" ]] && pass "GET /api/auth/me after sign-out -> 401" || fail "GET /api/auth/me after sign-out -> $code"
 
-# List assignments
-code=$(curl -s -o /tmp/p2_assignments.json -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/assignments")
-[[ "$code" == "200" ]] && pass "GET /api/assignments" || fail "GET /api/assignments -> $code"
-
-# Create assignment
-payload='{"title":"Prototype 2","dueDate":"2025-10-01T00:00:00Z"}'
-code=$(curl -s -o /tmp/p2_create.json -w "%{http_code}" -X POST \
-  -H "Content-Type: application/json" -H "x-api-key: $AUTH" \
-  -d "$payload" "$BASE_URL/api/assignments")
-[[ "$code" =~ ^20[01]$ ]] && pass "POST /api/assignments" || fail "POST /api/assignments -> $code"
-
-id=$(python3 - <<'PY'
-import json,sys
-try:
-    data=json.load(open("/tmp/p2_create.json"))
-    print(data.get("id",""))
-except Exception:
-    print("")
+# Study locations: Browse (US-02) and Search (US-01), open to visitors
+check_locations() { # $1 = label, $2 = query string, $3 = python condition on each location `l`
+  local code
+  code=$(curl -s -o /tmp/p2_locations.json -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations$2")
+  [[ "$code" == "200" ]] || fail "$1 -> $code"
+  python3 - "$3" <<'PY' && pass "$1" || fail "$1 returned a location that doesn't match"
+import json, sys
+data = json.load(open("/tmp/p2_locations.json"))
+assert isinstance(data, list) and all(isinstance(l.get("categories"), list) for l in data)
+assert all(eval(sys.argv[1], {"l": l}) for l in data)
 PY
-)
+}
+check_locations "GET /api/locations" "" "True"
+check_locations "GET /api/locations?on_campus=true" "?on_campus=true" "'on-campus' in l['categories']"
+check_locations "GET /api/locations?on_campus=false" "?on_campus=false" "'on-campus' not in l['categories']"
+check_locations "GET /api/locations?wifi=true" "?wifi=true" "l['wifi_available'] is True"
+check_locations "GET /api/locations?q=library" "?q=library" "'library' in ' '.join([l['name'], l['address'], l['description'] or '', l['amenities']] + l['categories']).lower()"
+check_locations "GET /api/locations?q=library&wifi=true&on_campus=true" "?q=library&wifi=true&on_campus=true" "l['wifi_available'] and 'on-campus' in l['categories']"
 
-if [[ -z "$id" ]]; then
-  fail "Created assignment has no id"
-fi
+count=$(curl -s -H "x-api-key: $AUTH" "$BASE_URL/api/locations?q=zzzz-no-such-place" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null || echo error)
+[[ "$count" == "0" ]] && pass "GET /api/locations with no matches -> empty list" || fail "GET /api/locations with no matches -> $count"
 
-# Get by id
-code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/assignments/$id")
-[[ "$code" == "200" ]] && pass "GET /api/assignments/$id" || fail "GET /api/assignments/$id -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations?wifi=maybe")
+[[ "$code" == "400" ]] && pass "GET /api/locations?wifi=maybe -> 400" || fail "GET /api/locations?wifi=maybe -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations?max_distance=1")
+[[ "$code" == "400" ]] && pass "GET /api/locations with an unsupported filter -> 400" || fail "GET /api/locations with an unsupported filter -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/locations")
+[[ "$code" == "401" ]] && pass "GET /api/locations without x-api-key -> 401" || fail "GET /api/locations without x-api-key -> $code"
+
+# Favorites and review changes require sign-in
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/favorites")
+[[ "$code" == "401" ]] && pass "GET /api/favorites without sign-in -> 401" || fail "GET /api/favorites without sign-in -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -H "x-api-key: $AUTH" -d '{}' "$BASE_URL/api/reviews")
+[[ "$code" == "401" ]] && pass "POST /api/reviews without sign-in -> 401" || fail "POST /api/reviews without sign-in -> $code"

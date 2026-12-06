@@ -31,13 +31,11 @@ API will start on `http://localhost:3001`.
 
 ### Endpoints (example)
 - `GET /api/health`
-- `GET /api/assignments`
-- `GET /api/assignments/:id`
-- `POST /api/assignments`
+- `GET /api/locations?q=&wifi=&on_campus=` (Search and Browse, open to visitors)
 - `POST /api/auth/register`, `POST /api/auth/sign-in`, `POST /api/auth/sign-out`, `GET /api/auth/me`
 
-> **Note:** The sample routes use an `assignments` table. Replace this with your core table names if different
-> and update the smoke test accordingly.
+> **Note:** The starter's sample `assignments` routes and table have been replaced by the Spot 2 Study routes.
+> `/api/favorites` and changes to `/api/reviews` already require sign-in; their routes are added with US-09, US-10 and US-13.
 
 ### Local auth
 Requests must include `x-api-key: <API_KEY>` header (see `.env`). For teaching/demo, this is a simple shared secret. The API refuses to start if `API_KEY` is not set, and it only accepts connections from this computer (`127.0.0.1`).
@@ -73,12 +71,11 @@ The script exits non-zero on failure (good for fast grading).
 ### OpenAPI
 See `api/openapi.yaml`. You can edit, or auto-generate later if you adopt decorators or swagger-jsdoc.
 
-### Where to change table names
-- `api/src/routes/assignments.js`
-- `tests/smoke.sh`
+### Where routes are defined
+- `api/src/routes/` (one file per resource) and `api/src/index.js` (mounting and access rules)
+- `tests/smoke.sh` and `tests/requests.http`
 - `api/openapi.yaml`
 
 ### Next steps
 - Add more routes and validation
-- Replace the sample `assignments` resource with your app’s core entities
 - Wire your client to fetch from this API (no direct Supabase calls from the client)

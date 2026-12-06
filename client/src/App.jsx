@@ -4,31 +4,33 @@ import BrowseView from "./components/BrowseView.jsx";
 import LocationDetail from "./components/LocationDetail.jsx";
 import { locationIdFromPath, navigate, usePath } from "./navigation.js";
 
-const VIEWS = { search: "Search", browse: "Browse" };
+const VIEWS = { search: { label: "Search", path: "/" }, browse: { label: "Browse", path: "/browse" } };
+
+function viewFromPath(path) {
+  return Object.keys(VIEWS).find((key) => VIEWS[key].path === path) ?? null;
+}
 
 export default function App() {
-  const [view, setView] = useState("search");
-  const locationId = locationIdFromPath(usePath());
-
-  function showView(key) {
-    setView(key);
-    if (locationId) navigate("/");
-  }
+  const path = usePath();
+  const locationId = locationIdFromPath(path);
+  const pathView = viewFromPath(path);
+  const [listView, setListView] = useState(pathView ?? "search");
+  if (pathView && pathView !== listView) setListView(pathView);
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Spot 2 Study</h1>
         <nav className="view-tabs" aria-label="Views">
-          {Object.entries(VIEWS).map(([key, label]) => {
-            const active = !locationId && view === key;
+          {Object.entries(VIEWS).map(([key, { label, path: viewPath }]) => {
+            const active = !locationId && listView === key;
             return (
               <button
                 key={key}
                 type="button"
                 className={active ? "view-tab active" : "view-tab"}
                 aria-current={active ? "page" : undefined}
-                onClick={() => showView(key)}
+                onClick={() => path !== viewPath && navigate(viewPath)}
               >
                 {label}
               </button>
@@ -37,8 +39,13 @@ export default function App() {
         </nav>
       </header>
       <main>
-        {/* Search and Browse stay mounted while a detail view is open so their results are kept. */}
-        <div hidden={Boolean(locationId)}>{view === "search" ? <SearchView /> : <BrowseView />}</div>
+        {/* Both views stay mounted so their results and filters are kept when switching or opening a detail. */}
+        <div hidden={Boolean(locationId) || listView !== "search"}>
+          <SearchView />
+        </div>
+        <div hidden={Boolean(locationId) || listView !== "browse"}>
+          <BrowseView />
+        </div>
         {locationId && <LocationDetail locationId={locationId} />}
       </main>
     </div>

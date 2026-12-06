@@ -5,12 +5,12 @@ import { useFilters } from "../filters.jsx";
 import { useLocations } from "../useLocations.js";
 
 export default function SearchView() {
-  const { term, active, query, update } = useFilters();
+  const { term, active, query, clearCount, update } = useFilters();
   const [draft, setDraft] = useState(term ?? "");
-  const [shownTerm, setShownTerm] = useState(term);
-  // Keep the input in step when the shared term changes elsewhere (for example, Clear all filters).
-  if (term !== shownTerm) {
-    setShownTerm(term);
+  const [shown, setShown] = useState({ term, clearCount });
+  // Keep the input in step when the shared term changes or Clear all filters is pressed in either view.
+  if (term !== shown.term || clearCount !== shown.clearCount) {
+    setShown({ term, clearCount });
     setDraft(term ?? "");
   }
 

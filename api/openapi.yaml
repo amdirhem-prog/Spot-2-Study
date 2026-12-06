@@ -48,6 +48,26 @@ paths:
                   $ref: "#/components/schemas/StudyLocation"
         "400":
           description: Invalid or unsupported query parameter
+  /api/locations/{location_id}:
+    get:
+      summary: View one study location's details (US-07)
+      description: Open to visitors (x-api-key only).
+      parameters:
+        - in: path
+          name: location_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The study location with its categories. Empty optional fields are null.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyLocation"
+        "404":
+          description: No study location has this id (including ids that are not valid UUIDs)
+        "400":
+          description: The id has malformed URL encoding
   /api/auth/register:
     post:
       summary: Register a student (Supabase Auth account + users profile with the same UUID)

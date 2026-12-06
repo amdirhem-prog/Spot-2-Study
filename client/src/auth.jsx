@@ -5,14 +5,24 @@ import { createContext, useCallback, useContext, useState } from "react";
 const STORAGE_KEY = "spot2study.session";
 const AuthContext = createContext(null);
 
+// Storage can be blocked by browser settings; the app still works, the session just isn't kept.
+function writeStorage(value) {
+  try {
+    if (value) localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage unavailable.
+  }
+}
+
 function loadSession() {
   try {
     const session = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (session?.access_token && session.expires_at * 1000 > Date.now()) return session;
   } catch {
-    // Ignore unreadable stored sessions.
+    // Ignore unreadable or unavailable storage.
   }
-  localStorage.removeItem(STORAGE_KEY);
+  writeStorage(null);
   return null;
 }
 
@@ -36,8 +46,7 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);
 
   const saveSession = useCallback((next) => {
-    if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    else localStorage.removeItem(STORAGE_KEY);
+    writeStorage(next);
     setSession(next);
   }, []);
 
@@ -54,7 +63,13 @@ export function AuthProvider({ children }) {
     async (fields) => {
       const { response, data } = await postJson("/api/auth/register", fields);
       if (!response.ok) throw new Error(apiErrorMessage(data, `Could not register (${response.status})`));
-      await signIn(fields.username, fields.password);
+      try {
+        await signIn(fields.username, fields.password);
+      } catch (err) {
+        throw new Error(
+          `Your account was created, but signing in failed: ${err.message} Try signing in again from the Sign in page.`
+        );
+      }
     },
     [signIn]
   );

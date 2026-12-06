@@ -110,6 +110,8 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/a
 [[ "$code" == "404" ]] && pass "GET /api/locations/:id for an unknown id -> 404" || fail "GET /api/locations/:id for an unknown id -> $code"
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations/not-a-uuid")
 [[ "$code" == "404" ]] && pass "GET /api/locations/:id for a malformed id -> 404" || fail "GET /api/locations/:id for a malformed id -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations/%E0%A4%A")
+[[ "$code" == "400" ]] && pass "GET /api/locations/:id with malformed URL encoding -> 400" || fail "GET /api/locations/:id with malformed URL encoding -> $code"
 code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/locations/$location_id")
 [[ "$code" == "401" ]] && pass "GET /api/locations/:id without x-api-key -> 401" || fail "GET /api/locations/:id without x-api-key -> $code"
 

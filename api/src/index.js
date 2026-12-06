@@ -40,6 +40,8 @@ app.use((req, res) => res.status(404).json({ error: "Not Found" }));
 
 // error handler
 app.use((err, req, res, next) => {
+  // Request errors raised by Express itself (malformed URL encoding, invalid JSON body) keep their 4xx status.
+  if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: "Bad request" });
   console.error(err);
   res.status(500).json({ error: "Server error" });
 });

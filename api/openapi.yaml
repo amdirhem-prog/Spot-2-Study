@@ -66,6 +66,8 @@ paths:
                 $ref: "#/components/schemas/StudyLocation"
         "404":
           description: No study location has this id (including ids that are not valid UUIDs)
+        "400":
+          description: The id has malformed URL encoding
   /api/auth/register:
     post:
       summary: Register a student (Supabase Auth account + users profile with the same UUID)

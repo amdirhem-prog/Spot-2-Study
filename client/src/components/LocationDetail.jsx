@@ -3,6 +3,7 @@ import { fetchLocation } from "../fetchLocations.js";
 import { navigate } from "../navigation.js";
 import LocationReviews from "./LocationReviews.jsx";
 import FavoriteButton from "./FavoriteButton.jsx";
+import ShareLocation from "./ShareLocation.jsx";
 
 const ON_CAMPUS = "on-campus";
 
@@ -61,6 +62,7 @@ export default function LocationDetail({ locationId }) {
         </span>
       </div>
       <FavoriteButton locationId={location.location_id} locationName={location.name} />
+      <ShareLocation locationId={location.location_id} locationName={location.name} />
       <p className="location-address">{location.address}</p>
       <div className="location-meta">
         {otherCategories.map((category) => (

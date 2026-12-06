@@ -21,6 +21,11 @@ GET {{baseUrl}}/api/locations?q=library&wifi=true
 x-api-key: {{auth}}
 
 ###
+# Location details (US-07): replace the id with a location_id from the list above
+GET {{baseUrl}}/api/locations/00000000-0000-0000-0000-000000000000
+x-api-key: {{auth}}
+
+###
 POST {{baseUrl}}/api/auth/register
 x-api-key: {{auth}}
 Content-Type: application/json

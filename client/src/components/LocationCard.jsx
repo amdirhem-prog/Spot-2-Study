@@ -1,3 +1,5 @@
+import { locationPath, navigate } from "../navigation.js";
+
 const ON_CAMPUS = "on-campus";
 
 export default function LocationCard({ location }) {
@@ -8,7 +10,18 @@ export default function LocationCard({ location }) {
   return (
     <li className="location-card">
       <div className="location-card-header">
-        <h3>{location.name}</h3>
+        <h3>
+          <a
+            href={locationPath(location.location_id)}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+              event.preventDefault();
+              navigate(locationPath(location.location_id), { fromList: true });
+            }}
+          >
+            {location.name}
+          </a>
+        </h3>
         <span className={onCampus ? "campus-label on-campus" : "campus-label off-campus"}>
           {onCampus ? "On campus" : "Off campus"}
         </span>

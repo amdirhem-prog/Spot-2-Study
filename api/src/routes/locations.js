@@ -57,3 +57,20 @@ router.get("/", async (req, res, next) => {
   }
   return res.json(locations);
 });
+
+const LocationId = z.string().uuid();
+
+// GET /api/locations/:id -> one study location with its categories (US-07)
+router.get("/:id", async (req, res, next) => {
+  if (!LocationId.safeParse(req.params.id).success) {
+    return res.status(404).json({ error: "Study location not found" });
+  }
+  const { data, error } = await supabase
+    .from("study_locations")
+    .select("*, location_categories(categories(category_name))")
+    .eq("location_id", req.params.id)
+    .maybeSingle();
+  if (error) return next(error);
+  if (!data) return res.status(404).json({ error: "Study location not found" });
+  return res.json(toLocation(data));
+});

@@ -9,3 +9,11 @@ export async function fetchLocations(filters = {}) {
   if (!response.ok) throw new Error(`Could not load study locations (${response.status})`);
   return response.json();
 }
+
+// Returns null when the location does not exist.
+export async function fetchLocation(locationId) {
+  const response = await fetch(`/api/locations/${encodeURIComponent(locationId)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Could not load this study location (${response.status})`);
+  return response.json();
+}

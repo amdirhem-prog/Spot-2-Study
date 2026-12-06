@@ -95,6 +95,24 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/a
 code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/locations")
 [[ "$code" == "401" ]] && pass "GET /api/locations without x-api-key -> 401" || fail "GET /api/locations without x-api-key -> $code"
 
+# Location details (US-07), open to visitors
+location_id=$(curl -s -H "x-api-key: $AUTH" "$BASE_URL/api/locations?q=meriam" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["location_id"])')
+code=$(curl -s -o /tmp/p2_location.json -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations/$location_id")
+[[ "$code" == "200" ]] || fail "GET /api/locations/:id -> $code"
+python3 - "$location_id" <<'PY' && pass "GET /api/locations/:id" || fail "GET /api/locations/:id is missing detail fields"
+import json, sys
+l = json.load(open("/tmp/p2_location.json"))
+fields = ["location_id", "name", "address", "operating_hours", "noise_level", "wifi_available", "amenities",
+          "description", "photo_url", "status", "closure_reason", "categories"]
+assert all(f in l for f in fields) and l["location_id"] == sys.argv[1] and isinstance(l["categories"], list)
+PY
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations/00000000-0000-0000-0000-000000000000")
+[[ "$code" == "404" ]] && pass "GET /api/locations/:id for an unknown id -> 404" || fail "GET /api/locations/:id for an unknown id -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/locations/not-a-uuid")
+[[ "$code" == "404" ]] && pass "GET /api/locations/:id for a malformed id -> 404" || fail "GET /api/locations/:id for a malformed id -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/locations/$location_id")
+[[ "$code" == "401" ]] && pass "GET /api/locations/:id without x-api-key -> 401" || fail "GET /api/locations/:id without x-api-key -> $code"
+
 # Favorites and review changes require sign-in
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/favorites")
 [[ "$code" == "401" ]] && pass "GET /api/favorites without sign-in -> 401" || fail "GET /api/favorites without sign-in -> $code"

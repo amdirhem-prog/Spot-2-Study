@@ -78,3 +78,14 @@ create table if not exists public.assignments (
   title text not null,
   dueDate timestamptz
 );
+
+-- Row Level Security on, with no policies: Supabase's anon and authenticated roles get no rows,
+-- so data is reached only through the Express API (service role bypasses RLS).
+-- Add policies in 03_policies.sql if the client ever needs direct access.
+alter table public.users enable row level security;
+alter table public.study_locations enable row level security;
+alter table public.reviews enable row level security;
+alter table public.favorites enable row level security;
+alter table public.categories enable row level security;
+alter table public.location_categories enable row level security;
+alter table public.assignments enable row level security;

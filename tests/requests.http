@@ -26,6 +26,11 @@ GET {{baseUrl}}/api/locations/00000000-0000-0000-0000-000000000000
 x-api-key: {{auth}}
 
 ###
+# Ratings and reviews (US-08) for the same location
+GET {{baseUrl}}/api/locations/00000000-0000-0000-0000-000000000000/reviews
+x-api-key: {{auth}}
+
+###
 POST {{baseUrl}}/api/auth/register
 x-api-key: {{auth}}
 Content-Type: application/json

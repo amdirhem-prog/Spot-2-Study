@@ -12,7 +12,8 @@ function toInputTime(value = Date.now()) {
 export default function ReviewForm({ locationId, review, onSubmitted, onCancel }) {
   const { session, clearSession } = useAuth();
   const [rating, setRating] = useState(review?.star_rating ?? 0);
-  const [visit, setVisit] = useState(() => toInputTime(review?.visit_datetime));
+  const [initialVisit] = useState(() => toInputTime(review?.visit_datetime));
+  const [visit, setVisit] = useState(initialVisit);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -34,7 +35,8 @@ export default function ReviewForm({ locationId, review, onSubmitted, onCancel }
       {
         star_rating: rating,
         comments: form.get("comments"),
-        visit_datetime: new Date(visit).toISOString(),
+        // An unchanged visit time is left out of an edit so the stored value keeps its seconds.
+        visit_datetime: review && visit === initialVisit ? undefined : new Date(visit).toISOString(),
         seating_feedback: form.get("seating_feedback"),
         wifi_feedback: form.get("wifi_feedback"),
       },

@@ -18,6 +18,14 @@ The API is built from the instructor-provided Prototype 2 starter, a minimal sta
 - Supabase project with your schema and seed data
 - Values from your Supabase project settings
 
+### Database setup (Supabase)
+In your Supabase project, open **SQL Editor** and run these files from `/db` in order:
+1. `db/01_schema.sql`: creates the six Spec 2 tables and turns on row-level security with no access rules, so only the API's service-role key can read or write them.
+2. `db/02_seed.sql`: adds the four categories and the Chico study locations. Safe to run again; it adds no duplicates.
+3. `db/03_policies.sql`: placeholder for optional RLS policies; currently comments only.
+
+Then copy **Project URL** and the **service_role** key from Project Settings → API into `api/.env`.
+
 ### Setup
 ```bash
 cd api

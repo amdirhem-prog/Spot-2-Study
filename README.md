@@ -2,7 +2,7 @@
 
 A browser-based study location finder that helps college students discover and compare study locations in Chico, California.
 
-> Scope and features are defined by the Analyst's Level 1 Specification and the approved User Stories List. This repository currently contains only the initial project structure.
+> Scope and features are defined by the Analyst's Level 2 Specification (13 user stories and a six-entity data model) and the instructor's Prototype 2 starter. See [`docs/PRD.md`](docs/PRD.md) and [`docs/TASK-LIST.md`](docs/TASK-LIST.md). This repository currently contains only documentation and the initial project structure.
 
 ## Tech Stack
 

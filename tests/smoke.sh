@@ -14,6 +14,12 @@ json() { echo "$1" | python3 -c 'import sys, json; import sys; print(json.dumps(
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/health")
 [[ "$code" == "200" ]] && pass "GET /api/health" || fail "GET /api/health -> $code"
 
+# Missing or wrong x-api-key is rejected
+code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/health")
+[[ "$code" == "401" ]] && pass "GET /api/health without x-api-key -> 401" || fail "GET /api/health without x-api-key -> $code"
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-api-key: wrong-$AUTH" "$BASE_URL/api/health")
+[[ "$code" == "401" ]] && pass "GET /api/health with wrong x-api-key -> 401" || fail "GET /api/health with wrong x-api-key -> $code"
+
 # List assignments
 code=$(curl -s -o /tmp/p2_assignments.json -w "%{http_code}" -H "x-api-key: $AUTH" "$BASE_URL/api/assignments")
 [[ "$code" == "200" ]] && pass "GET /api/assignments" || fail "GET /api/assignments -> $code"

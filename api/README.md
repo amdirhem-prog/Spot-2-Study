@@ -39,7 +39,9 @@ API will start on `http://localhost:3001`.
 > and update the smoke test accordingly.
 
 ### Local auth
-Requests must include `x-api-key: <API_KEY>` header (see `.env`). For teaching/demo, this is a simple shared secret.
+Requests must include `x-api-key: <API_KEY>` header (see `.env`). For teaching/demo, this is a simple shared secret. The API refuses to start if `API_KEY` is not set, and it only accepts connections from this computer (`127.0.0.1`).
+
+`API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` stay in `api/.env` on the server. Never put either value in `/client` code or in any `VITE_` environment variable, because Vite bundles those into the browser.
 
 ### cURL smoke test
 From repo root:

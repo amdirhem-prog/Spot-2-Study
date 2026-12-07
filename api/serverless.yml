@@ -1,0 +1,38 @@
+# Serverless Framework v3: deploys src/lambda.js to AWS Lambda behind an API Gateway HTTP API.
+# See docs/deployment.md. Deploy from api/: CORS_ORIGIN=https://<amplify-domain> npx serverless@3 deploy
+service: spot2study-api
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: ${opt:region, 'us-west-2'}
+  stage: ${opt:stage, 'prod'}
+  memorySize: 512
+  timeout: 10
+  logRetentionInDays: 14
+  environment:
+    # Read from the Secrets Manager secret below at deploy time; never committed.
+    SUPABASE_URL: ${self:custom.secrets.SUPABASE_URL}
+    SUPABASE_SERVICE_ROLE_KEY: ${self:custom.secrets.SUPABASE_SERVICE_ROLE_KEY}
+    # Amplify domain(s), comma-separated. Required: the deploy fails if it is not set.
+    CORS_ORIGIN: ${env:CORS_ORIGIN}
+
+custom:
+  # JSON secret with keys SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+  secrets: ${ssm:/aws/reference/secretsmanager/spot2study/${sls:stage}/api}
+
+package:
+  patterns:
+    - "!.env*"
+    - "!.serverless/**"
+    - "!openapi.yaml"
+    - "!README.md"
+
+functions:
+  api:
+    handler: src/lambda.handler
+    # No x-api-key when deployed: CORS limits browser origins, and favorites/reviews require a Supabase sign-in token.
+    # CORS is handled by Express (src/app.js), so API Gateway's CORS setting stays off.
+    events:
+      - httpApi: "*"

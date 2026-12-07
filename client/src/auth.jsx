@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useState } from "react";
+import { API_BASE } from "./apiBase.js";
 
 // The session (Supabase access token from POST /api/auth/sign-in) is kept in localStorage so
 // students stay signed in across page loads. API keys never reach the browser; the Vite proxy adds x-api-key.
@@ -38,7 +39,7 @@ async function requestJson(method, path, body, token) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(`${API_BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   return { response, data };
 }

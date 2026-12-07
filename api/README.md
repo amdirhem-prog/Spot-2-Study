@@ -46,7 +46,7 @@ API will start on `http://localhost:3001`.
 > `/api/favorites` and `/api/reviews` (editing or deleting your own review, US-13) require sign-in.
 
 ### Local auth
-Requests must include `x-api-key: <API_KEY>` header (see `.env`). For teaching/demo, this is a simple shared secret. The API refuses to start if `API_KEY` is not set, and it only accepts connections from this computer (`127.0.0.1`).
+Requests must include `x-api-key: <API_KEY>` header (see `.env`). For teaching/demo, this is a simple shared secret. The API refuses to start if `API_KEY` is not set, and it only accepts connections from this computer (`127.0.0.1`). The deployed Lambda (`src/lambda.js`) has no `x-api-key` check: favorites and reviews still require a sign-in token, and `CORS_ORIGIN` limits which websites can call it.
 
 `API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` stay in `api/.env` on the server. Never put either value in `/client` code or in any `VITE_` environment variable, because Vite bundles those into the browser.
 

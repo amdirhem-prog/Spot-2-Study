@@ -33,6 +33,10 @@ Spot-2-Study/
 3. **Client:** in `client/`, run `npm install` and `npm run dev`, then open `http://localhost:5173`. The client reads `API_KEY` from `api/.env`.
 4. **Smoke test:** from the repository root, run `bash tests/smoke.sh` while the API is running.
 
+## Deployment
+
+Prototype 3 deploys the client to AWS Amplify, the API to AWS Lambda and API Gateway (Serverless Framework v3), and uses Supabase for the database. See [`docs/deployment.md`](docs/deployment.md).
+
 ## Status
 
 In development. Progress is tracked in [`docs/TASK-LIST.md`](docs/TASK-LIST.md); features that depend on open Analyst questions, such as the Map view (US-03), aren't built yet.

@@ -1,0 +1,6 @@
+// AWS Amplify Gen 3 app settings. Build settings (root directory client, output dist) stay on the app.
+{
+  "name": "spot-2-study",
+  // Direct links and refreshes of client-side routes such as /locations/{id} serve the single-page app.
+  "spa_fallback": "/index.html"
+}
